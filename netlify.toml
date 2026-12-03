@@ -1,0 +1,18 @@
+# Configuração da Netlify — Warner Barbearia
+[build]
+  publish = "."
+
+[functions]
+  directory = "netlify/functions"
+
+# Páginas de código/configuração não devem ser abertas pelo navegador
+[[redirects]]
+  from = "/package.json"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/netlify.toml"
+  to = "/404.html"
+  status = 404
+  force = true

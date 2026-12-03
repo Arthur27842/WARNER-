@@ -1,0 +1,27 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0c0a08"><meta name="color-scheme" content="dark">
+<title>Agenda — área administrativa · Warner Barbearia</title><link rel="icon" type="image/png" href="assets/favicon.png"><link rel="stylesheet" href="style.css">
+<style>.adm label{display:block;margin-top:14px;color:var(--mut);font-size:.9rem}.adm input{display:block;width:100%;min-height:48px;margin-top:6px;background:#120f0b;border:1px solid var(--line);border-radius:10px;color:var(--tx);padding:0 14px;font:inherit;font-size:1rem}.adm .row{margin-top:18px}.rs{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px;background:var(--card)}.rs b{color:var(--gold)}.rs small{display:block;color:var(--mut)}</style></head><body>
+<header><div class="wrap"><a class="brand" href="index.html" aria-label="Warner Barbearia"><img src="assets/logo.png" alt=""></a><span class="mut">Área administrativa</span></div></header>
+<main class="wrap adm" style="max-width:760px;padding:40px 0 80px"><h1 style="font-size:clamp(2.2rem,8vw,3.4rem)">Agenda do dia</h1>
+<p class="mut">Veja as reservas e cancele quando precisar liberar um horário. O cancelamento libera o horário na hora, para todos.</p>
+<label>Senha de acesso<input id="tk" type="password" autocomplete="current-password"></label><label>Dia<input id="dt" type="date"></label>
+<div class="row"><button class="btn gold" id="ver" type="button">Ver reservas</button></div><p id="msg" class="mut" role="alert" style="margin-top:14px"></p><div id="lista"></div></main>
+<script>
+const $=s=>document.querySelector(s),H=()=>({'x-admin-token':$('#tk').value});
+try{$('#tk').value=sessionStorage.getItem('wtk')||''}catch(e){}
+const d=new Date();$('#dt').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+async function ver(){const m=$('#msg'),L=$('#lista');L.textContent='';m.textContent='Carregando…';
+ try{const r=await fetch('/api/admin?data='+$('#dt').value,{headers:H(),cache:'no-store'});
+  if(r.status==401){m.textContent='Senha incorreta.';return}if(!r.ok){m.textContent='Não foi possível carregar.';return}
+  try{sessionStorage.setItem('wtk',$('#tk').value)}catch(e){}
+  const j=await r.json();m.textContent=j.reservas.length?j.reservas.length+' reserva(s) neste dia.':'Nenhuma reserva neste dia.';
+  j.reservas.forEach(x=>{const e=document.createElement('div');e.className='rs';const t=document.createElement('div');
+   t.innerHTML='<b></b><small></small>';t.firstChild.textContent=x.hora+' · '+x.servico;t.lastChild.textContent=x.barbeiro+' · '+x.dur+' min · reserva #'+x.id;
+   const b=document.createElement('button');b.className='btn line';b.type='button';b.textContent='Cancelar';
+   b.onclick=async()=>{if(!confirm('Cancelar a reserva das '+x.hora+'?'))return;b.disabled=true;
+    const r=await fetch('/api/admin',{method:'POST',headers:{...H(),'Content-Type':'application/json'},body:JSON.stringify({acao:'cancelar',data:x.data,id:x.id})});
+    if(r.ok)ver();else{m.textContent='Não foi possível cancelar.';b.disabled=false}};
+   e.append(t,b);L.append(e)})}catch(e){m.textContent='Sem conexão com a agenda.'}}
+$('#ver').onclick=ver;
+</script></body></html>
